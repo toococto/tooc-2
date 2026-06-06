@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuisinez Malin — Batch Cooking Personnalisé</title>
+<meta name="description" content="Créez votre programme de batch cooking personnalisé en 5 minutes. Recettes adaptées à vos goûts, liste de courses intelligente sans gaspillage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F2EA;
+    --warm-white: #FDFAF5;
+    --terracotta: #C4614A;
+    --terracotta-dark: #A04E3B;
+    --sage: #7A9E7E;
+    --mustard: #D4A843;
+    --charcoal: #2C2A25;
+    --brown-light: #8B7355;
+    --paper: #EDE8DF;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--charcoal); min-height:100vh; overflow-x:hidden; }
+
+  /* ── SECTIONS ── */
+  #hero { display:grid; grid-template-columns:1fr 1fr; min-height:100vh; position:relative; overflow:hidden; }
+  #questionnaire, #results { display:none; padding:60px 20px 80px; background:var(--warm-white); }
+  #loading { display:none; min-height:100vh; background:var(--charcoal); align-items:center; justify-content:center; flex-direction:column; gap:32px; }
+
+  /* ── HERO ── */
+  .hero-left { background:var(--charcoal); display:flex; flex-direction:column; justify-content:center; padding:80px 60px; position:relative; z-index:1; }
+  .hero-left::before { content:''; position:absolute; inset:0; background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E"); }
+  .hero-tag { font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--mustard); margin-bottom:24px; font-weight:500; }
+  .hero-title { font-family:'Playfair Display',serif; font-size:clamp(40px,5vw,68px); font-weight:900; color:var(--warm-white); line-height:1.05; margin-bottom:28px; }
+  .hero-title em { font-style:italic; color:var(--terracotta); }
+  .hero-sub { font-size:16px; color:rgba(255,255,255,0.6); line-height:1.7; max-width:380px; margin-bottom:48px; font-weight:300; }
+  .btn-primary { display:inline-flex; align-items:center; gap:12px; background:var(--terracotta); color:white; padding:18px 36px; border-radius:4px; font-size:15px; font-weight:500; cursor:pointer; border:none; letter-spacing:0.5px; transition:all 0.3s; font-family:'DM Sans',sans-serif; }
+  .btn-primary:hover { background:var(--terracotta-dark); transform:translateY(-2px); box-shadow:0 12px 40px rgba(196,97,74,0.35); }
+  .btn-primary svg { transition:transform 0.3s; }
+  .btn-primary:hover svg { transform:translateX(4px); }
+  .hero-stats { display:flex; gap:40px; margin-top:56px; padding-top:40px; border-top:1px solid rgba(255,255,255,0.1); }
+  .stat-num { font-family:'Playfair Display',serif; font-size:36px; font-weight:700; color:var(--mustard); line-height:1; }
+  .stat-label { font-size:12px; color:rgba(255,255,255,0.45); margin-top:4px; letter-spacing:1px; text-transform:uppercase; }
+  .hero-right { background:var(--paper); position:relative; overflow:hidden; }
+  .food-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; position:absolute; inset:0; }
+  .food-cell { overflow:hidden; }
+  .food-emoji { font-size:52px; display:flex; align-items:center; justify-content:center; height:100%; animation:floatCell 4s ease-in-out infinite; }
+  .food-cell:nth-child(1) .food-emoji { animation-delay:0s; background:#F0E8D6; }
+  .food-cell:nth-child(2) .food-emoji { animation-delay:.4s; background:#E8F0E5; }
+  .food-cell:nth-child(3) .food-emoji { animation-delay:.8s; background:#F5EBE0; }
+  .food-cell:nth-child(4) .food-emoji { animation-delay:1.2s; background:#EBF0E8; }
+  .food-cell:nth-child(5) .food-emoji { animation-delay:1.6s; background:var(--terracotta); font-size:32px; }
+  .food-cell:nth-child(6) .food-emoji { animation-delay:2.0s; background:#F7ECD6; }
+  .food-cell:nth-child(7) .food-emoji { animation-delay:.3s; background:#E5EBE0; }
+  .food-cell:nth-child(8) .food-emoji { animation-delay:.9s; background:#F0E5D8; }
+  .food-cell:nth-child(9) .food-emoji { animation-delay:1.5s; background:var(--charcoal); }
+  @keyframes floatCell { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+  /* ── QUIZ ── */
+  .quiz-container { max-width:680px; margin:0 auto; }
+  .quiz-header { text-align:center; margin-bottom:52px; }
+  .quiz-header h2 { font-family:'Playfair Display',serif; font-size:38px; font-weight:700; margin-bottom:12px; }
+  .quiz-header p { color:var(--brown-light); font-size:16px; font-weight:300; }
+  .progress-bar-wrap { background:var(--paper); border-radius:100px; height:6px; margin-bottom:48px; overflow:hidden; }
+  .progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--terracotta),var(--mustard)); border-radius:100px; transition:width 0.5s cubic-bezier(0.4,0,0.2,1); width:0%; }
+  .step { display:none; animation:fadeSlide 0.4s ease; }
+  .step.active { display:block; }
+  @keyframes fadeSlide { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+  .step-label { font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--terracotta); font-weight:500; margin-bottom:10px; }
+  .step-question { font-family:'Playfair Display',serif; font-size:28px; font-weight:700; margin-bottom:10px; line-height:1.3; }
+  .step-hint { font-size:14px; color:var(--brown-light); margin-bottom:32px; font-weight:300; }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:36px; }
+  .option-card { background:var(--cream); border:2px solid transparent; border-radius:12px; padding:20px 18px; cursor:pointer; transition:all 0.25s; display:flex; align-items:center; gap:14px; font-size:15px; color:var(--charcoal); }
+  .option-card:hover { border-color:var(--terracotta); background:white; transform:translateY(-2px); box-shadow:0 8px 24px rgba(196,97,74,0.12); }
+  .option-card.selected { border-color:var(--terracotta); background:white; box-shadow:0 0 0 4px rgba(196,97,74,0.1); }
+  .opt-emoji { font-size:26px; flex-shrink:0; }
+  .opt-dot { width:18px; height:18px; border-radius:50%; border:2px solid var(--brown-light); margin-left:auto; flex-shrink:0; transition:all 0.25s; }
+  .option-card.selected .opt-dot { background:var(--terracotta); border-color:var(--terracotta); }
+  .slider-wrap { margin-bottom:36px; }
+  .slider-display { font-family:'Playfair Display',serif; font-size:64px; font-weight:700; color:var(--terracotta); text-align:center; margin-bottom:8px; line-height:1; }
+  .slider-unit { text-align:center; font-size:14px; color:var(--brown-light); margin-bottom:24px; letter-spacing:2px; text-transform:uppercase; }
+  input[type="range"] { width:100%; -webkit-appearance:none; height:6px; border-radius:100px; background:var(--paper); outline:none; cursor:pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:var(--terracotta); cursor:pointer; box-shadow:0 4px 12px rgba(196,97,74,0.4); }
+  .range-labels { display:flex; justify-content:space-between; font-size:12px; color:var(--brown-light); margin-top:10px; }
+  .tags-grid { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:36px; }
+  .tag-pill { background:var(--cream); border:2px solid var(--paper); border-radius:100px; padding:10px 20px; cursor:pointer; font-size:14px; transition:all 0.2s; display:flex; align-items:center; gap:8px; color:var(--charcoal); }
+  .tag-pill:hover, .tag-pill.selected { background:var(--terracotta); border-color:var(--terracotta); color:white; }
+  .quiz-nav { display:flex; align-items:center; gap:16px; }
+  .btn-next { flex:1; background:var(--charcoal); color:white; border:none; border-radius:8px; padding:18px 32px; font-size:15px; font-weight:500; cursor:pointer; transition:all 0.3s; font-family:'DM Sans',sans-serif; }
+  .btn-next:hover { background:var(--terracotta); transform:translateY(-2px); box-shadow:0 8px 28px rgba(196,97,74,0.3); }
+  .btn-back { background:none; border:2px solid var(--paper); border-radius:8px; padding:16px 24px; cursor:pointer; color:var(--brown-light); font-size:14px; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+  .btn-back:hover { border-color:var(--brown-light); color:var(--charcoal); }
+
+  /* ── LOADING ── */
+  .loader-title { font-family:'Playfair Display',serif; font-size:32px; color:var(--warm-white); text-align:center; }
+  .loader-sub { color:rgba(255,255,255,0.4); font-size:14px; text-align:center; font-weight:300; }
+  .cooking-animation { font-size:64px; animation:spin 2s ease-in-out infinite; }
+  @keyframes spin { 0%,100%{transform:rotate(-10deg) scale(1)} 50%{transform:rotate(10deg) scale(1.1)} }
+  .dots { display:flex; gap:8px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--terracotta); animation:dotBounce 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay:.2s; background:var(--mustard); }
+  .dot:nth-child(3) { animation-delay:.4s; background:var(--sage); }
+  @keyframes dotBounce { 0%,80%,100%{transform:translateY(0);opacity:0.4} 40%{transform:translateY(-12px);opacity:1} }
+
+  /* ── RESULTS ── */
+  .results-header { max-width:960px; margin:0 auto 52px; display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  .results-header h2 { font-family:'Playfair Display',serif; font-size:42px; font-weight:900; line-height:1.1; }
+  .results-header h2 span { color:var(--terracotta); }
+  .results-meta { background:var(--cream); border-radius:12px; padding:20px 28px; display:flex; gap:32px; flex-shrink:0; }
+  .meta-item { text-align:center; }
+  .meta-val { font-family:'Playfair Display',serif; font-size:28px; font-weight:700; color:var(--terracotta); }
+  .meta-key { font-size:11px; color:var(--brown-light); letter-spacing:1px; text-transform:uppercase; }
+
+  /* tabs */
+  .results-tabs { max-width:960px; margin:0 auto 36px; display:flex; gap:4px; background:var(--paper); padding:4px; border-radius:12px; }
+  .tab-btn { flex:1; padding:12px 20px; border:none; background:none; border-radius:9px; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.25s; color:var(--brown-light); font-family:'DM Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .tab-btn.active { background:white; color:var(--charcoal); box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; animation:fadeSlide 0.35s ease; }
+
+  /* recipe cards */
+  .recipe-grid { max-width:960px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+  .recipe-card { background:white; border-radius:16px; overflow:hidden; transition:all 0.3s; box-shadow:0 2px 12px rgba(0,0,0,0.06); animation:cardIn 0.5s ease both; }
+  @keyframes cardIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .recipe-card:hover { transform:translateY(-6px); box-shadow:0 16px 40px rgba(0,0,0,0.12); }
+  .recipe-thumb { height:140px; display:flex; align-items:center; justify-content:center; font-size:64px; position:relative; }
+  .recipe-badge { position:absolute; top:12px; right:12px; background:var(--terracotta); color:white; font-size:10px; font-weight:500; letter-spacing:1px; text-transform:uppercase; padding:4px 10px; border-radius:100px; }
+  .recipe-body { padding:20px 20px 24px; }
+  .recipe-name { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; margin-bottom:6px; line-height:1.2; }
+  .recipe-desc { font-size:13px; color:var(--brown-light); line-height:1.6; margin-bottom:16px; font-weight:300; }
+  .recipe-meta-row { display:flex; gap:16px; margin-bottom:16px; }
+  .rm-item { font-size:12px; color:var(--brown-light); }
+  .recipe-tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .rtag { background:var(--cream); color:var(--brown-light); padding:3px 10px; border-radius:100px; font-size:11px; }
+  .rtag.green { background:#E8F4EB; color:var(--sage); }
+  .rtag.orange { background:#FDF0EB; color:var(--terracotta); }
+
+  /* planning */
+  .planning-section { max-width:960px; margin:0 auto; background:var(--charcoal); border-radius:20px; padding:40px 48px; color:white; }
+  .planning-title { font-family:'Playfair Display',serif; font-size:28px; font-weight:700; margin-bottom:8px; }
+  .planning-sub { color:rgba(255,255,255,0.5); font-size:14px; margin-bottom:32px; font-weight:300; }
+  .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  .day-col { text-align:center; }
+  .day-name { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:10px; }
+  .day-meal { background:rgba(255,255,255,0.07); border-radius:8px; padding:10px 6px; font-size:20px; margin-bottom:6px; transition:all 0.2s; cursor:default; }
+  .day-meal:hover { background:rgba(255,255,255,0.13); transform:scale(1.05); }
+  .day-meal.empty { opacity:.2; }
+
+  /* ── SHOPPING LIST ── */
+  .shopping-wrap { max-width:960px; margin:0 auto; }
+  .shopping-banner { background:linear-gradient(135deg, #2C2A25, #3D3A32); border-radius:20px; padding:36px 48px; margin-bottom:32px; display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  .shopping-banner-left h3 { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:white; margin-bottom:6px; }
+  .shopping-banner-left p { color:rgba(255,255,255,0.5); font-size:14px; font-weight:300; }
+  .shopping-actions { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn-action { padding:12px 22px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:all 0.25s; font-family:'DM Sans',sans-serif; display:flex; align-items:center; gap:8px; }
+  .btn-print { background:white; color:var(--charcoal); }
+  .btn-print:hover { background:var(--cream); }
+  .btn-copy { background:var(--terracotta); color:white; }
+  .btn-copy:hover { background:var(--terracotta-dark); }
+
+  .shopping-categories { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+  .category-card { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,0.06); animation:cardIn 0.4s ease both; }
+  .category-header { padding:18px 22px 14px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--paper); }
+  .category-icon { font-size:26px; }
+  .category-name { font-family:'Playfair Display',serif; font-size:17px; font-weight:700; }
+  .category-count { margin-left:auto; background:var(--paper); color:var(--brown-light); font-size:11px; font-weight:500; padding:3px 10px; border-radius:100px; }
+  .ingredient-list { padding:14px 22px 20px; }
+  .ingredient-item { display:flex; align-items:flex-start; gap:12px; padding:8px 0; border-bottom:1px solid var(--paper); cursor:pointer; transition:all 0.15s; }
+  .ingredient-item:last-child { border-bottom:none; }
+  .ingredient-item:hover { opacity:0.75; }
+  .ingredient-item.checked { opacity:0.4; }
+  .ingredient-item.checked .ing-name { text-decoration:line-through; }
+  .ing-check { width:18px; height:18px; border-radius:4px; border:2px solid var(--paper); flex-shrink:0; margin-top:1px; transition:all 0.2s; display:flex; align-items:center; justify-content:center; font-size:11px; }
+  .ingredient-item.checked .ing-check { background:var(--sage); border-color:var(--sage); color:white; }
+  .ing-info { flex:1; }
+  .ing-name { font-size:14px; font-weight:400; color:var(--charcoal); }
+  .ing-qty { font-size:12px; color:var(--brown-light); margin-top:2px; font-weight:300; }
+  .ing-recipes { font-size:11px; color:var(--sage); margin-top:3px; font-style:italic; }
+
+  .waste-tip { max-width:960px; margin:24px auto 0; background:linear-gradient(135deg,#E8F4EB,#F0F8F2); border-radius:16px; padding:24px 32px; display:flex; gap:20px; align-items:flex-start; }
+  .waste-tip-icon { font-size:32px; flex-shrink:0; }
+  .waste-tip h4 { font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:var(--charcoal); margin-bottom:6px; }
+  .waste-tip p { font-size:14px; color:var(--brown-light); line-height:1.7; font-weight:300; }
+
+  .progress-summary { max-width:960px; margin:20px auto 0; display:flex; align-items:center; gap:16px; padding:16px 24px; background:white; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+  .prog-text { font-size:13px; color:var(--brown-light); }
+  .prog-text strong { color:var(--terracotta); font-weight:600; }
+  .prog-bar-wrap { flex:1; background:var(--paper); border-radius:100px; height:6px; overflow:hidden; }
+  .prog-bar-fill { height:100%; background:linear-gradient(90deg,var(--sage),var(--mustard)); border-radius:100px; transition:width 0.4s ease; }
+
+  .restart-btn { display:block; margin:48px auto 0; background:none; border:2px solid var(--paper); color:var(--brown-light); padding:14px 32px; border-radius:8px; cursor:pointer; font-size:14px; font-family:'DM Sans',sans-serif; transition:all 0.2s; max-width:960px; width:100%; }
+  .restart-btn:hover { border-color:var(--terracotta); color:var(--terracotta); }
+
+  @media (max-width:768px) {
+    #hero { grid-template-columns:1fr; }
+    .hero-right { display:none; }
+    .hero-left { padding:60px 30px; }
+    .options-grid { grid-template-columns:1fr; }
+    .week-grid { grid-template-columns:repeat(4,1fr); }
+    .planning-section { padding:28px 24px; }
+    .results-header { flex-direction:column; }
+    .shopping-banner { flex-direction:column; }
+    .results-tabs { overflow-x:auto; }
+  }
+
+  @media print {
+    #hero, #questionnaire, #loading, .results-tabs, .shopping-banner, .restart-btn, .waste-tip, .progress-summary { display:none !important; }
+    #results { display:block !important; padding:0; }
+    .tab-content { display:block !important; }
+    .category-card { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══════════════════════════════════════ -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="hero-tag">✦ Batch Cooking Intelligent</div>
+    <h1 class="hero-title">Cuisinez une<br>fois, mangez<br><em>toute la semaine.</em></h1>
+    <p class="hero-sub">Répondez à quelques questions et obtenez un programme de batch cooking 100% personnalisé avec recettes adaptées et liste de courses optimisée.</p>
+    <button class="btn-primary" onclick="startQuiz()">
+      Créer mon programme
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+    <div class="hero-stats">
+      <div><div class="stat-num">14</div><div class="stat-label">Recettes</div></div>
+      <div><div class="stat-num">5 min</div><div class="stat-label">Questionnaire</div></div>
+      <div><div class="stat-num">0</div><div class="stat-label">Gaspillage</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="food-grid">
+      <div class="food-cell"><div class="food-emoji">🥗</div></div>
+      <div class="food-cell"><div class="food-emoji">🍲</div></div>
+      <div class="food-cell"><div class="food-emoji">🥘</div></div>
+      <div class="food-cell"><div class="food-emoji">🫙</div></div>
+      <div class="food-cell"><div class="food-emoji" style="color:white;font-family:'Playfair Display',serif;font-size:28px;font-weight:900;font-style:italic;">BC</div></div>
+      <div class="food-cell"><div class="food-emoji">🍱</div></div>
+      <div class="food-cell"><div class="food-emoji">🥩</div></div>
+      <div class="food-cell"><div class="food-emoji">🥦</div></div>
+      <div class="food-cell"><div class="food-emoji" style="font-size:32px;">⏱️</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ QUESTIONNAIRE ══════════════════════════════ -->
+<section id="questionnaire">
+  <div class="quiz-container">
+    <div class="quiz-header">
+      <h2>Votre profil culinaire</h2>
+      <p>Quelques questions pour personnaliser votre programme</p>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+
+    <div class="step active" id="step1">
+      <div class="step-label">Étape 1 / 6</div>
+      <div class="step-question">Combien de personnes à nourrir ?</div>
+      <div class="step-hint">Adultes, enfants… on compte tout le monde !</div>
+      <div class="slider-wrap">
+        <div class="slider-display" id="persDisplay">2</div>
+        <div class="slider-unit">personnes</div>
+        <input type="range" min="1" max="8" value="2" id="persSlider" oninput="document.getElementById('persDisplay').textContent=this.value">
+        <div class="range-labels"><span>1</span><span>4</span><span>8</span></div>
+      </div>
+      <div class="quiz-nav"><button class="btn-next" onclick="nextStep(1)">Continuer →</button></div>
+    </div>
+
+    <div class="step" id="step2">
+      <div class="step-label">Étape 2 / 6</div>
+      <div class="step-question">Combien de repas par semaine ?</div>
+      <div class="step-hint">Le programme couvre déjeuners et/ou dîners</div>
+      <div class="slider-wrap">
+        <div class="slider-display" id="mealsDisplay">10</div>
+        <div class="slider-unit">repas / semaine</div>
+        <input type="range" min="3" max="21" value="10" id="mealsSlider" oninput="document.getElementById('mealsDisplay').textContent=this.value">
+        <div class="range-labels"><span>3</span><span>10</span><span>21</span></div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" onclick="prevStep(2)">← Retour</button>
+        <button class="btn-next" onclick="nextStep(2)">Continuer →</button>
+      </div>
+    </div>
+
+    <div class="step" id="step3">
+      <div class="step-label">Étape 3 / 6</div>
+      <div class="step-question">Votre régime alimentaire</div>
+      <div class="step-hint">Choisissez tout ce qui s'applique</div>
+      <div class="tags-grid" id="dietTags">
+        <div class="tag-pill" data-val="omnivore" onclick="toggleTag(this)">🍖 Omnivore</div>
+        <div class="tag-pill" data-val="vegetarien" onclick="toggleTag(this)">🥦 Végétarien</div>
+        <div class="tag-pill" data-val="vegan" onclick="toggleTag(this)">🌱 Vegan</div>
+        <div class="tag-pill" data-val="pescetarien" onclick="toggleTag(this)">🐟 Pescétarien</div>
+        <div class="tag-pill" data-val="sansgluten" onclick="toggleTag(this)">🌾 Sans gluten</div>
+        <div class="tag-pill" data-val="sanslactose" onclick="toggleTag(this)">🥛 Sans lactose</div>
+        <div class="tag-pill" data-val="halal" onclick="toggleTag(this)">✦ Halal</div>
+        <div class="tag-pill" data-val="kasher" onclick="toggleTag(this)">✦ Kasher</div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" onclick="prevStep(3)">← Retour</button>
+        <button class="btn-next" onclick="nextStep(3)">Continuer →</button>
+      </div>
+    </div>
+
+    <div class="step" id="step4">
+      <div class="step-label">Étape 4 / 6</div>
+      <div class="step-question">Vos cuisines préférées</div>
+      <div class="step-hint">Sélectionnez vos inspirations culinaires (plusieurs choix)</div>
+      <div class="tags-grid" id="cuisineTags">
+        <div class="tag-pill" data-val="francaise" onclick="toggleTag(this)">🥐 Française</div>
+        <div class="tag-pill" data-val="italienne" onclick="toggleTag(this)">🍝 Italienne</div>
+        <div class="tag-pill" data-val="asiatique" onclick="toggleTag(this)">🍜 Asiatique</div>
+        <div class="tag-pill" data-val="mexicaine" onclick="toggleTag(this)">🌮 Mexicaine</div>
+        <div class="tag-pill" data-val="orientale" onclick="toggleTag(this)">🫔 Orientale</div>
+        <div class="tag-pill" data-val="indienne" onclick="toggleTag(this)">🍛 Indienne</div>
+        <div class="tag-pill" data-val="americaine" onclick="toggleTag(this)">🍔 Américaine</div>
+        <div class="tag-pill" data-val="mediterraneenne" onclick="toggleTag(this)">🫒 Méditerranéenne</div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" onclick="prevStep(4)">← Retour</button>
+        <button class="btn-next" onclick="nextStep(4)">Continuer →</button>
+      </div>
+    </div>
+
+    <div class="step" id="step5">
+      <div class="step-label">Étape 5 / 6</div>
+      <div class="step-question">Ce que vous n'aimez pas</div>
+      <div class="step-hint">Indiquez vos aversions pour les exclure</div>
+      <div class="tags-grid" id="avoidTags">
+        <div class="tag-pill" data-val="champignons" onclick="toggleTag(this)">🍄 Champignons</div>
+        <div class="tag-pill" data-val="legumineuses" onclick="toggleTag(this)">🫘 Légumineuses</div>
+        <div class="tag-pill" data-val="poisson" onclick="toggleTag(this)">🐟 Poisson</div>
+        <div class="tag-pill" data-val="abats" onclick="toggleTag(this)">❌ Abats</div>
+        <div class="tag-pill" data-val="epice" onclick="toggleTag(this)">🌶️ Trop épicé</div>
+        <div class="tag-pill" data-val="fromage" onclick="toggleTag(this)">🧀 Fromage fort</div>
+        <div class="tag-pill" data-val="oignon" onclick="toggleTag(this)">🧅 Oignons/Ail</div>
+        <div class="tag-pill" data-val="rien" onclick="toggleTag(this)">✅ Rien, j'aime tout</div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" onclick="prevStep(5)">← Retour</button>
+        <button class="btn-next" onclick="nextStep(5)">Continuer →</button>
+      </div>
+    </div>
+
+    <div class="step" id="step6">
+      <div class="step-label">Étape 6 / 6</div>
+      <div class="step-question">Combien de temps en cuisine ?</div>
+      <div class="step-hint">Durée totale pour votre session de batch cooking</div>
+      <div class="options-grid">
+        <div class="option-card" data-val="rapide" onclick="selectTime(this)">
+          <span class="opt-emoji">⚡</span>
+          <div><div style="font-weight:500">Moins de 1h</div><div style="font-size:12px;color:var(--brown-light);margin-top:2px">Recettes ultra-simples</div></div>
+          <span class="opt-dot"></span>
+        </div>
+        <div class="option-card" data-val="moyen" onclick="selectTime(this)">
+          <span class="opt-emoji">🕐</span>
+          <div><div style="font-weight:500">1h à 2h</div><div style="font-size:12px;color:var(--brown-light);margin-top:2px">Bon équilibre</div></div>
+          <span class="opt-dot"></span>
+        </div>
+        <div class="option-card" data-val="long" onclick="selectTime(this)">
+          <span class="opt-emoji">👨‍🍳</span>
+          <div><div style="font-weight:500">2h à 3h</div><div style="font-size:12px;color:var(--brown-light);margin-top:2px">Cuisiner avec plaisir</div></div>
+          <span class="opt-dot"></span>
+        </div>
+        <div class="option-card" data-val="gourmet" onclick="selectTime(this)">
+          <span class="opt-emoji">🏆</span>
+          <div><div style="font-weight:500">3h et plus</div><div style="font-size:12px;color:var(--brown-light);margin-top:2px">Recettes élaborées</div></div>
+          <span class="opt-dot"></span>
+        </div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" onclick="prevStep(6)">← Retour</button>
+        <button class="btn-next" onclick="generateResults()" style="background:var(--terracotta)">✦ Générer mon programme</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ LOADING ══════════════════════════════════════ -->
+<section id="loading">
+  <div class="cooking-animation">🍳</div>
+  <div class="loader-title">On prépare votre programme…</div>
+  <div class="loader-sub">Sélection des recettes et calcul de la liste de courses</div>
+  <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</section>
+
+<!-- ═══ RESULTS ══════════════════════════════════════ -->
+<section id="results">
+  <div class="results-header">
+    <div><h2>Votre programme<br><span>de la semaine</span></h2></div>
+    <div class="results-meta">
+      <div class="meta-item"><div class="meta-val" id="rMeals">—</div><div class="meta-key">Repas</div></div>
+      <div class="meta-item"><div class="meta-val" id="rPersons">—</div><div class="meta-key">Personnes</div></div>
+      <div class="meta-item"><div class="meta-val" id="rRecipes">—</div><div class="meta-key">Recettes</div></div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="results-tabs">
+    <button class="tab-btn active" onclick="switchTab('recipes',this)">🍽 Recettes & Planning</button>
+    <button class="tab-btn" onclick="switchTab('shopping',this)">🛒 Liste de courses</button>
+  </div>
+
+  <!-- TAB : RECIPES -->
+  <div id="tab-recipes" class="tab-content active">
+    <div class="recipe-grid" id="recipeGrid"></div>
+    <div class="planning-section" id="planningSection" style="margin-top:40px;"></div>
+  </div>
+
+  <!-- TAB : SHOPPING -->
+  <div id="tab-shopping" class="tab-content">
+    <div class="shopping-wrap">
+      <div class="shopping-banner">
+        <div class="shopping-banner-left">
+          <h3>🛒 Liste de courses intelligente</h3>
+          <p>Ingrédients consolidés pour toutes vos recettes — zéro doublon, zéro gaspillage</p>
+        </div>
+        <div class="shopping-actions">
+          <button class="btn-action btn-print" onclick="window.print()">🖨 Imprimer</button>
+          <button class="btn-action btn-copy" onclick="copyList()" id="copyBtn">📋 Copier la liste</button>
+        </div>
+      </div>
+      <div class="progress-summary" id="progressSummary">
+        <span class="prog-text"><strong id="checkedCount">0</strong> / <span id="totalCount">0</span> articles cochés</span>
+        <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progBarFill" style="width:0%"></div></div>
+        <span style="font-size:13px;color:var(--brown-light)" id="progEmoji">🛒</span>
+      </div>
+      <div class="shopping-categories" id="shoppingCategories" style="margin-top:24px;"></div>
+      <div class="waste-tip">
+        <div class="waste-tip-icon">💡</div>
+        <div>
+          <h4>Astuce anti-gaspillage</h4>
+          <p id="wasteTipText">Les quantités sont calculées exactement pour vos recettes et votre nombre de personnes. Les ingrédients partagés entre plusieurs recettes sont regroupés pour éviter les achats en double.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="restart-btn" onclick="restart()">↺ Recommencer avec un nouveau profil</button>
+</section>
+
+<script>
+// ─── STATE ────────────────────────────────────────────
+const state = { persons:2, meals:10, diet:[], cuisines:[], avoid:[], time:'moyen' };
+let checkedItems = new Set();
+
+// ─── NAVIGATION ───────────────────────────────────────
+function show(id) {
+  ['hero','questionnaire','loading','results'].forEach(s => {
+    const el = document.getElementById(s);
+    if (s === id) el.style.display = (s==='hero') ? 'grid' : (s==='loading') ? 'flex' : 'block';
+    else el.style.display = 'none';
+  });
+  window.scrollTo(0,0);
+}
+function startQuiz() { show('questionnaire'); updateProgress(1); }
+function nextStep(from) { saveStep(from); showStep(from+1); }
+function prevStep(from) { showStep(from-1); }
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step'+n).classList.add('active');
+  updateProgress(n);
+}
+function updateProgress(n) { document.getElementById('progressBar').style.width=((n-1)/6*100)+'%'; }
+function saveStep(n) {
+  if(n===1) state.persons=parseInt(document.getElementById('persSlider').value);
+  if(n===2) state.meals=parseInt(document.getElementById('mealsSlider').value);
+  if(n===3) state.diet=getSelected('dietTags');
+  if(n===4) state.cuisines=getSelected('cuisineTags');
+  if(n===5) state.avoid=getSelected('avoidTags');
+}
+function getSelected(id) { return [...document.querySelectorAll('#'+id+' .tag-pill.selected')].map(t=>t.dataset.val); }
+function toggleTag(el) { el.classList.toggle('selected'); }
+function selectTime(el) { document.querySelectorAll('.option-card').forEach(c=>c.classList.remove('selected')); el.classList.add('selected'); state.time=el.dataset.val; }
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+function generateResults() { saveStep(6); show('loading'); setTimeout(()=>{buildResults();show('results');},2000); }
+
+// ─── RECIPE DATABASE ──────────────────────────────────
+const RECIPES = [
+  {
+    name:"Poulet rôti aux herbes", emoji:"🍗", color:"#FDF0EB",
+    desc:"Cuisses fondantes marinées au thym, romarin et ail confit.",
+    time:45, portions:4, difficulty:"Facile",
+    tags:["omnivore","moyen","long","gourmet"], cuisines:["francaise","mediterraneenne"], avoid:[],
+    badges:[{l:"Protéines",c:"orange"}],
+    ingredients:[
+      {name:"Cuisses de poulet",qty:2,unit:"kg",cat:"viandes"},
+      {name:"Ail",qty:1,unit:"tête",cat:"legumes"},
+      {name:"Thym frais",qty:1,unit:"bouquet",cat:"herbes"},
+      {name:"Romarin",qty:2,unit:"branches",cat:"herbes"},
+      {name:"Huile d'olive",qty:4,unit:"càs",cat:"epicerie"},
+      {name:"Citron",qty:1,unit:"pièce",cat:"fruits"},
+      {name:"Sel, poivre",qty:1,unit:"qsp",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Curry de pois chiches", emoji:"🍛", color:"#FFF8E7",
+    desc:"Pois chiches mijotés dans une sauce tomate crémeuse aux épices.",
+    time:30, portions:4, difficulty:"Facile",
+    tags:["vegetarien","vegan","moyen","long","gourmet"], cuisines:["indienne","orientale"], avoid:["legumineuses"],
+    badges:[{l:"Vegan",c:"green"},{l:"Fibre",c:"green"}],
+    ingredients:[
+      {name:"Pois chiches (boîte)",qty:2,unit:"boîtes",cat:"epicerie"},
+      {name:"Tomates concassées",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Lait de coco",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Oignon",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Ail",qty:3,unit:"gousses",cat:"legumes"},
+      {name:"Gingembre frais",qty:1,unit:"morceau",cat:"herbes"},
+      {name:"Curry en poudre",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Huile",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Coriandre fraîche",qty:1,unit:"bouquet",cat:"herbes"}
+    ]
+  },
+  {
+    name:"Bolognaise végétale", emoji:"🍝", color:"#F8F0EB",
+    desc:"Sauce riche aux lentilles et légumes, mijotée longuement.",
+    time:40, portions:6, difficulty:"Facile",
+    tags:["vegetarien","vegan","moyen","long","gourmet"], cuisines:["italienne"], avoid:["legumineuses"],
+    badges:[{l:"Vegan",c:"green"}],
+    ingredients:[
+      {name:"Lentilles vertes",qty:300,unit:"g",cat:"epicerie"},
+      {name:"Tomates concassées",qty:2,unit:"boîtes",cat:"epicerie"},
+      {name:"Carotte",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Céleri",qty:2,unit:"branches",cat:"legumes"},
+      {name:"Oignon",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Ail",qty:3,unit:"gousses",cat:"legumes"},
+      {name:"Concentré de tomate",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Thym",qty:2,unit:"branches",cat:"herbes"},
+      {name:"Huile d'olive",qty:3,unit:"càs",cat:"epicerie"},
+      {name:"Pâtes (penne/tagliatelles)",qty:500,unit:"g",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Saumon teriyaki & riz", emoji:"🐟", color:"#EBF2F5",
+    desc:"Filets de saumon laqués au teriyaki, riz vapeur au sésame.",
+    time:25, portions:4, difficulty:"Moyen",
+    tags:["omnivore","pescetarien","rapide","moyen","long","gourmet"], cuisines:["asiatique"], avoid:["poisson"],
+    badges:[{l:"Oméga-3",c:"orange"}],
+    ingredients:[
+      {name:"Filets de saumon",qty:600,unit:"g",cat:"poissons"},
+      {name:"Sauce soja",qty:4,unit:"càs",cat:"epicerie"},
+      {name:"Miel",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Riz basmati",qty:300,unit:"g",cat:"epicerie"},
+      {name:"Huile de sésame",qty:1,unit:"càs",cat:"epicerie"},
+      {name:"Graines de sésame",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Gingembre frais",qty:1,unit:"morceau",cat:"herbes"},
+      {name:"Oignons verts",qty:3,unit:"tiges",cat:"legumes"}
+    ]
+  },
+  {
+    name:"Burritos au bœuf", emoji:"🌮", color:"#FBF0E8",
+    desc:"Bœuf épicé, haricots noirs, guacamole et cheddar fondant.",
+    time:35, portions:4, difficulty:"Facile",
+    tags:["omnivore","moyen","long","gourmet"], cuisines:["mexicaine","americaine"], avoid:["epice","legumineuses"],
+    badges:[{l:"Saveur",c:"orange"}],
+    ingredients:[
+      {name:"Bœuf haché",qty:500,unit:"g",cat:"viandes"},
+      {name:"Haricots noirs (boîte)",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Tortillas de blé",qty:8,unit:"pièces",cat:"epicerie"},
+      {name:"Cheddar râpé",qty:150,unit:"g",cat:"laitiers"},
+      {name:"Avocat",qty:2,unit:"pièces",cat:"fruits"},
+      {name:"Tomate",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Oignon",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Cumin",qty:1,unit:"càs",cat:"epicerie"},
+      {name:"Paprika fumé",qty:1,unit:"càs",cat:"epicerie"},
+      {name:"Jus de citron vert",qty:1,unit:"pièce",cat:"fruits"},
+      {name:"Crème fraîche",qty:100,unit:"g",cat:"laitiers"}
+    ]
+  },
+  {
+    name:"Soupe miso & tofu", emoji:"🍜", color:"#EBF0E5",
+    desc:"Bouillon umami avec tofu soyeux, wakamé et oignons verts.",
+    time:20, portions:4, difficulty:"Facile",
+    tags:["vegetarien","vegan","rapide","moyen","long","gourmet"], cuisines:["asiatique"], avoid:[],
+    badges:[{l:"Léger",c:"green"},{l:"Vegan",c:"green"}],
+    ingredients:[
+      {name:"Pâte miso",qty:4,unit:"càs",cat:"epicerie"},
+      {name:"Tofu soyeux",qty:300,unit:"g",cat:"epicerie"},
+      {name:"Wakamé séché",qty:10,unit:"g",cat:"epicerie"},
+      {name:"Dashi ou bouillon légumes",qty:1,unit:"L",cat:"epicerie"},
+      {name:"Oignons verts",qty:3,unit:"tiges",cat:"legumes"},
+      {name:"Sauce soja",qty:1,unit:"càs",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Gratin dauphinois", emoji:"🥔", color:"#FAF0E0",
+    desc:"Pommes de terre fondantes en robe de crème et gruyère doré.",
+    time:65, portions:6, difficulty:"Facile",
+    tags:["omnivore","vegetarien","long","gourmet"], cuisines:["francaise"], avoid:["fromage"],
+    badges:[{l:"Réconfort",c:"orange"}],
+    ingredients:[
+      {name:"Pommes de terre",qty:1.5,unit:"kg",cat:"legumes"},
+      {name:"Crème fraîche entière",qty:50,unit:"cl",cat:"laitiers"},
+      {name:"Lait entier",qty:20,unit:"cl",cat:"laitiers"},
+      {name:"Gruyère râpé",qty:150,unit:"g",cat:"laitiers"},
+      {name:"Ail",qty:2,unit:"gousses",cat:"legumes"},
+      {name:"Beurre",qty:20,unit:"g",cat:"laitiers"},
+      {name:"Muscade",qty:1,unit:"pincée",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Taboulé oriental", emoji:"🥗", color:"#E8F5E9",
+    desc:"Boulgour, persil frais, tomates cerise et vinaigrette citronnée.",
+    time:15, portions:6, difficulty:"Facile",
+    tags:["vegetarien","vegan","rapide","moyen","long","gourmet"], cuisines:["orientale","mediterraneenne"], avoid:[],
+    badges:[{l:"Frais",c:"green"},{l:"Vegan",c:"green"}],
+    ingredients:[
+      {name:"Boulgour fin",qty:250,unit:"g",cat:"epicerie"},
+      {name:"Persil plat",qty:2,unit:"bouquets",cat:"herbes"},
+      {name:"Menthe fraîche",qty:1,unit:"bouquet",cat:"herbes"},
+      {name:"Tomates cerise",qty:300,unit:"g",cat:"legumes"},
+      {name:"Concombre",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Oignon rouge",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Citron",qty:2,unit:"pièces",cat:"fruits"},
+      {name:"Huile d'olive",qty:5,unit:"càs",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Chili con carne", emoji:"🫘", color:"#FBF0E5",
+    desc:"Bœuf mijoté, haricots rouges, tomates et cumin. Un classique.",
+    time:60, portions:6, difficulty:"Moyen",
+    tags:["omnivore","long","gourmet"], cuisines:["mexicaine","americaine"], avoid:["legumineuses","epice"],
+    badges:[{l:"Complet",c:"orange"}],
+    ingredients:[
+      {name:"Bœuf haché",qty:700,unit:"g",cat:"viandes"},
+      {name:"Haricots rouges (boîte)",qty:2,unit:"boîtes",cat:"epicerie"},
+      {name:"Tomates concassées",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Oignon",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Ail",qty:4,unit:"gousses",cat:"legumes"},
+      {name:"Poivron rouge",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Cumin",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Paprika",qty:1,unit:"càs",cat:"epicerie"},
+      {name:"Piment (optionnel)",qty:1,unit:"càc",cat:"epicerie"},
+      {name:"Bouillon de bœuf",qty:20,unit:"cl",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Ratatouille provençale", emoji:"🫑", color:"#E5EDE5",
+    desc:"Courgettes, aubergines et tomates fondantes à l'huile d'olive.",
+    time:55, portions:6, difficulty:"Moyen",
+    tags:["vegetarien","vegan","moyen","long","gourmet"], cuisines:["francaise","mediterraneenne"], avoid:[],
+    badges:[{l:"Légumes",c:"green"},{l:"Vegan",c:"green"}],
+    ingredients:[
+      {name:"Courgette",qty:3,unit:"pièces",cat:"legumes"},
+      {name:"Aubergine",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Poivron rouge",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Poivron jaune",qty:1,unit:"pièce",cat:"legumes"},
+      {name:"Tomate",qty:4,unit:"pièces",cat:"legumes"},
+      {name:"Oignon",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Ail",qty:4,unit:"gousses",cat:"legumes"},
+      {name:"Thym",qty:3,unit:"branches",cat:"herbes"},
+      {name:"Basilic frais",qty:1,unit:"bouquet",cat:"herbes"},
+      {name:"Huile d'olive",qty:6,unit:"càs",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Pad Thaï aux crevettes", emoji:"🍤", color:"#FDF5E0",
+    desc:"Nouilles de riz sautées, crevettes, cacahuètes et citronnelle.",
+    time:30, portions:4, difficulty:"Moyen",
+    tags:["omnivore","pescetarien","moyen","long","gourmet"], cuisines:["asiatique"], avoid:["poisson"],
+    badges:[{l:"Saveur",c:"orange"}],
+    ingredients:[
+      {name:"Nouilles de riz",qty:300,unit:"g",cat:"epicerie"},
+      {name:"Crevettes décortiquées",qty:400,unit:"g",cat:"poissons"},
+      {name:"Œufs",qty:3,unit:"pièces",cat:"laitiers"},
+      {name:"Sauce nuoc-mâm",qty:3,unit:"càs",cat:"epicerie"},
+      {name:"Sauce soja",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Citron vert",qty:2,unit:"pièces",cat:"fruits"},
+      {name:"Cacahuètes grillées",qty:80,unit:"g",cat:"epicerie"},
+      {name:"Oignons verts",qty:3,unit:"tiges",cat:"legumes"},
+      {name:"Germes de soja",qty:100,unit:"g",cat:"legumes"},
+      {name:"Huile",qty:3,unit:"càs",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Quiche lorraine", emoji:"🥧", color:"#FAF2E0",
+    desc:"Pâte brisée croustillante, lardons et migaine crémeuse.",
+    time:50, portions:6, difficulty:"Moyen",
+    tags:["omnivore","moyen","long","gourmet"], cuisines:["francaise"], avoid:[],
+    badges:[{l:"Classique",c:"orange"}],
+    ingredients:[
+      {name:"Pâte brisée",qty:1,unit:"rouleau",cat:"laitiers"},
+      {name:"Lardons fumés",qty:200,unit:"g",cat:"viandes"},
+      {name:"Œufs",qty:4,unit:"pièces",cat:"laitiers"},
+      {name:"Crème fraîche",qty:20,unit:"cl",cat:"laitiers"},
+      {name:"Lait",qty:10,unit:"cl",cat:"laitiers"},
+      {name:"Gruyère râpé",qty:100,unit:"g",cat:"laitiers"},
+      {name:"Muscade",qty:1,unit:"pincée",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Dhal de lentilles", emoji:"🥣", color:"#FFF5E8",
+    desc:"Lentilles corail fondantes au lait de coco, gingembre et cumin.",
+    time:25, portions:6, difficulty:"Facile",
+    tags:["vegetarien","vegan","rapide","moyen","long","gourmet"], cuisines:["indienne"], avoid:["legumineuses"],
+    badges:[{l:"Vegan",c:"green"},{l:"Éco",c:"green"}],
+    ingredients:[
+      {name:"Lentilles corail",qty:350,unit:"g",cat:"epicerie"},
+      {name:"Lait de coco",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Tomates concassées",qty:1,unit:"boîte",cat:"epicerie"},
+      {name:"Oignon",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Ail",qty:3,unit:"gousses",cat:"legumes"},
+      {name:"Gingembre frais",qty:1,unit:"morceau",cat:"herbes"},
+      {name:"Cumin en poudre",qty:1,unit:"càs",cat:"epicerie"},
+      {name:"Curcuma",qty:1,unit:"càc",cat:"epicerie"},
+      {name:"Coriandre fraîche",qty:1,unit:"bouquet",cat:"herbes"},
+      {name:"Huile",qty:2,unit:"càs",cat:"epicerie"}
+    ]
+  },
+  {
+    name:"Cabillaud vapeur vierge", emoji:"🐠", color:"#EBF5F8",
+    desc:"Poisson délicat cuit vapeur, vinaigrette vierge aux câpres.",
+    time:20, portions:4, difficulty:"Facile",
+    tags:["omnivore","pescetarien","rapide","moyen","long","gourmet"], cuisines:["francaise","mediterraneenne"], avoid:["poisson"],
+    badges:[{l:"Léger",c:"green"},{l:"Protéines",c:"orange"}],
+    ingredients:[
+      {name:"Filets de cabillaud",qty:600,unit:"g",cat:"poissons"},
+      {name:"Tomate",qty:2,unit:"pièces",cat:"legumes"},
+      {name:"Câpres",qty:2,unit:"càs",cat:"epicerie"},
+      {name:"Olives vertes",qty:50,unit:"g",cat:"epicerie"},
+      {name:"Basilic frais",qty:1,unit:"bouquet",cat:"herbes"},
+      {name:"Huile d'olive",qty:4,unit:"càs",cat:"epicerie"},
+      {name:"Citron",qty:1,unit:"pièce",cat:"fruits"}
+    ]
+  }
+];
+
+// ─── CATEGORIES ────────────────────────────────────────
+const CATS = {
+  legumes:  { icon:"🥦", name:"Légumes & Aromates", order:1 },
+  viandes:  { icon:"🥩", name:"Viandes",            order:2 },
+  poissons: { icon:"🐟", name:"Poissons & Fruits de mer", order:3 },
+  laitiers: { icon:"🥚", name:"Produits laitiers & Œufs", order:4 },
+  fruits:   { icon:"🍋", name:"Fruits",             order:5 },
+  herbes:   { icon:"🌿", name:"Herbes & Épices",    order:6 },
+  epicerie: { icon:"🫙", name:"Épicerie & Sauces",  order:7 },
+};
+
+// ─── BUILD RESULTS ─────────────────────────────────────
+function buildResults() {
+  const {persons, meals, diet, cuisines, avoid, time} = state;
+
+  let filtered = RECIPES.filter(r => {
+    for (let a of avoid) { if (r.avoid.includes(a)) return false; }
+    if (diet.length>0 && !diet.includes('rien')) {
+      if (!diet.some(d=>r.tags.includes(d))) return false;
+    }
+    if (time && !r.tags.includes(time)) return false;
+    return true;
+  });
+
+  if (cuisines.length>0) {
+    filtered.sort((a,b)=>b.cuisines.filter(c=>cuisines.includes(c)).length - a.cuisines.filter(c=>cuisines.includes(c)).length);
+  }
+
+  const count = Math.min(filtered.length, meals>14?10:meals>7?8:6);
+  let selected = filtered.slice(0,count);
+  if (selected.length===0) selected = RECIPES.slice(0,6);
+
+  document.getElementById('rMeals').textContent = meals;
+  document.getElementById('rPersons').textContent = persons;
+  document.getElementById('rRecipes').textContent = selected.length;
+
+  buildRecipeGrid(selected, persons);
+  buildPlanning(selected, meals);
+  buildShoppingList(selected, persons);
+}
+
+function buildRecipeGrid(selected, persons) {
+  const grid = document.getElementById('recipeGrid');
+  grid.innerHTML = '';
+  selected.forEach((r,i) => {
+    const badges = r.badges.map(b=>`<span class="rtag ${b.c}">${b.l}</span>`).join('');
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    card.style.animationDelay = (i*80)+'ms';
+    card.innerHTML = `
+      <div class="recipe-thumb" style="background:${r.color}">${r.emoji}<div class="recipe-badge">${r.difficulty}</div></div>
+      <div class="recipe-body">
+        <div class="recipe-name">${r.name}</div>
+        <div class="recipe-desc">${r.desc}</div>
+        <div class="recipe-meta-row">
+          <div class="rm-item">⏱ ${r.time} min</div>
+          <div class="rm-item">👥 ${Math.max(r.portions,persons)} pers.</div>
+        </div>
+        <div class="recipe-tags">${badges}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function buildPlanning(selected, meals) {
+  const days=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  let slots=[], ri=0;
+  for(let i=0;i<meals;i++){ slots.push(selected[ri%selected.length].emoji); ri++; }
+  let html=`<div class="planning-title">Planning de la semaine</div><div class="planning-sub">Répartition suggérée de vos ${meals} repas</div><div class="week-grid">`;
+  let si=0;
+  days.forEach(d=>{
+    html+=`<div class="day-col"><div class="day-name">${d}</div>`;
+    for(let m=0;m<2;m++){
+      if(si<slots.length){ html+=`<div class="day-meal" title="${m===0?'Déjeuner':'Dîner'}">${slots[si]}</div>`; si++; }
+      else { html+=`<div class="day-meal empty">—</div>`; }
+    }
+    html+=`</div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('planningSection').innerHTML=html;
+}
+
+// ─── SHOPPING LIST BUILDER ─────────────────────────────
+function buildShoppingList(selected, persons) {
+  checkedItems.clear();
+  // Consolidate ingredients across all selected recipes
+  const consolidated = {}; // key: name_cat → {name, qty, unit, cat, recipes}
+
+  selected.forEach(recipe => {
+    // Scale factor: recipe is for recipe.portions, we need persons
+    const scale = persons / recipe.portions;
+    recipe.ingredients.forEach(ing => {
+      const key = ing.name.toLowerCase().replace(/\s+/g,'_') + '_' + ing.cat;
+      if (consolidated[key]) {
+        // Same unit → add quantities
+        if (consolidated[key].unit === ing.unit) {
+          consolidated[key].qty += ing.qty * scale;
+        } else {
+          // Different units → keep separately or just note both
+          consolidated[key].qty += ing.qty * scale;
+        }
+        if (!consolidated[key].recipes.includes(recipe.name)) {
+          consolidated[key].recipes.push(recipe.name);
+        }
+      } else {
+        consolidated[key] = {
+          name: ing.name,
+          qty: ing.qty * scale,
+          unit: ing.unit,
+          cat: ing.cat,
+          recipes: [recipe.name],
+          key
+        };
+      }
+    });
+  });
+
+  // Group by category
+  const byCategory = {};
+  Object.values(consolidated).forEach(item => {
+    if (!byCategory[item.cat]) byCategory[item.cat] = [];
+    byCategory[item.cat].push(item);
+  });
+
+  const sortedCats = Object.entries(byCategory).sort((a,b)=>
+    (CATS[a[0]]?.order||99) - (CATS[b[0]]?.order||99)
+  );
+
+  let totalItems = 0;
+  const container = document.getElementById('shoppingCategories');
+  container.innerHTML = '';
+
+  sortedCats.forEach(([cat, items], ci) => {
+    const catInfo = CATS[cat] || {icon:'📦', name:cat};
+    totalItems += items.length;
+    const card = document.createElement('div');
+    card.className = 'category-card';
+    card.style.animationDelay = (ci*60)+'ms';
+
+    const ingHtml = items.map(item => {
+      const qtyStr = formatQty(item.qty, item.unit);
+      const recipeStr = item.recipes.length > 1
+        ? `Utilisé dans ${item.recipes.length} recettes`
+        : item.recipes[0];
+      return `
+        <div class="ingredient-item" id="item_${item.key}" onclick="toggleItem('${item.key}')">
+          <div class="ing-check" id="check_${item.key}"></div>
+          <div class="ing-info">
+            <div class="ing-name">${item.name}</div>
+            <div class="ing-qty">${qtyStr}</div>
+            <div class="ing-recipes">${recipeStr}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="category-header">
+        <span class="category-icon">${catInfo.icon}</span>
+        <span class="category-name">${catInfo.name}</span>
+        <span class="category-count">${items.length} articles</span>
+      </div>
+      <div class="ingredient-list">${ingHtml}</div>`;
+    container.appendChild(card);
+  });
+
+  document.getElementById('totalCount').textContent = totalItems;
+  updateProgress2(0, totalItems);
+
+  // Dynamic waste tip
+  const multiRecipeItems = Object.values(consolidated).filter(i=>i.recipes.length>1);
+  if (multiRecipeItems.length > 0) {
+    const examples = multiRecipeItems.slice(0,3).map(i=>i.name.toLowerCase()).join(', ');
+    document.getElementById('wasteTipText').textContent =
+      `${multiRecipeItems.length} ingrédients sont partagés entre plusieurs recettes (${examples}…) — ils ont été regroupés pour éviter les achats en double et réduire le gaspillage.`;
+  }
+}
+
+function formatQty(qty, unit) {
+  if (unit === 'qsp') return 'Quantité suffisante';
+  const rounded = qty < 0.5 ? Math.ceil(qty * 10)/10 : qty < 2 ? Math.round(qty*2)/2 : Math.ceil(qty);
+  if (unit === 'g' && rounded >= 1000) return `${(rounded/1000).toFixed(1).replace('.0','')} kg`;
+  if (unit === 'cl' && rounded >= 100) return `${(rounded/100).toFixed(1).replace('.0','')} L`;
+  const num = Number.isInteger(rounded) ? rounded : rounded.toFixed(1);
+  return `${num} ${unit}`;
+}
+
+function toggleItem(key) {
+  const el = document.getElementById('item_'+key);
+  const check = document.getElementById('check_'+key);
+  if (checkedItems.has(key)) {
+    checkedItems.delete(key);
+    el.classList.remove('checked');
+    check.textContent = '';
+  } else {
+    checkedItems.add(key);
+    el.classList.add('checked');
+    check.textContent = '✓';
+  }
+  const total = parseInt(document.getElementById('totalCount').textContent);
+  updateProgress2(checkedItems.size, total);
+}
+
+function updateProgress2(checked, total) {
+  document.getElementById('checkedCount').textContent = checked;
+  const pct = total>0 ? (checked/total)*100 : 0;
+  document.getElementById('progBarFill').style.width = pct+'%';
+  const emojis = ['🛒','🧺','🏃','🎉'];
+  document.getElementById('progEmoji').textContent = pct===100 ? '🎉' : pct>66 ? '🏃' : pct>33 ? '🧺' : '🛒';
+}
+
+function copyList() {
+  const items = document.querySelectorAll('.ingredient-item');
+  let text = '🛒 Liste de courses — Batch Cooking\n\n';
+  let currentCat = '';
+  document.querySelectorAll('.category-card').forEach(card => {
+    const catName = card.querySelector('.category-name').textContent;
+    text += `\n${catName.toUpperCase()}\n`;
+    card.querySelectorAll('.ingredient-item').forEach(item => {
+      const name = item.querySelector('.ing-name').textContent;
+      const qty = item.querySelector('.ing-qty').textContent;
+      const checked = item.classList.contains('checked') ? '✓' : '☐';
+      text += `${checked} ${name} — ${qty}\n`;
+    });
+  });
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copié !';
+    setTimeout(()=>btn.textContent='📋 Copier la liste', 2000);
+  });
+}
+
+function restart() {
+  state.persons=2; state.meals=10; state.diet=[]; state.cuisines=[]; state.avoid=[]; state.time='moyen';
+  checkedItems.clear();
+  document.querySelectorAll('.tag-pill.selected,.option-card.selected').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('persSlider').value=2; document.getElementById('persDisplay').textContent='2';
+  document.getElementById('mealsSlider').value=10; document.getElementById('mealsDisplay').textContent='10';
+  // Reset tabs
+  document.querySelectorAll('.tab-btn')[0].click();
+  showStep(1);
+  show('hero');
+}
+</script>
+</body>
+</html>
